@@ -167,6 +167,29 @@
   const parDisplay = document.getElementById('par-display');
   const levelNameEl = document.getElementById('level-name');
   const levelHintEl = document.getElementById('level-hint');
+  const cluesListEl = document.getElementById('clues-list');
+
+  const OBJECT_CLUES = {
+    book:  { colour: 'Blue',   size: 'Medium', shape: 'Rectangular', category: 'Stationery' },
+    key:   { colour: 'Gold',   size: 'Small',  shape: 'Notched',     category: 'Access' },
+    phone: { colour: 'Black',  size: 'Small',  shape: 'Slim',        category: 'Electronics' },
+    bag:   { colour: 'Red',    size: 'Large',  shape: 'Rounded',     category: 'Carryall' },
+    toy:   { colour: 'Brown',  size: 'Medium', shape: 'Plush',       category: 'Recreation' }
+  };
+
+  function updateClues() {
+    if (!cluesListEl) return;
+    if (items.length === 0) {
+      cluesListEl.innerHTML = '<div class="clue-item">All lost objects in this sector have been found!</div>';
+      return;
+    }
+    cluesListEl.innerHTML = items.map((it, idx) => {
+      const c = OBJECT_CLUES[it.type];
+      return `<div class="clue-item">
+        <strong>Item #${idx + 1}:</strong> Colour: ${c.colour} • Size: ${c.size} • Shape: ${c.shape} • Category: ${c.category}
+      </div>`;
+    }).join('');
+  }
 
   const winOverlay = document.getElementById('win-overlay');
   const winStatsEl = document.getElementById('win-stats');
@@ -282,6 +305,7 @@
     parDisplay.textContent = lvl.par;
     levelNameEl.textContent = lvl.name;
     levelHintEl.textContent = lvl.hint;
+    updateClues();
   }
 
   function saveSnapshot() {
@@ -415,6 +439,7 @@
         items.splice(itemIdx, 1);
         sfx.switchOn();
         spawnParticles(nx, ny, '#fbbf24', 10);
+        updateClues();
       }
     }
 
