@@ -37,6 +37,24 @@
     }
     switchOn() { this.play(620, 0.08, 'square', 0.06); }
     undo() { this.play(240, 0.06, 'triangle', 0.08); }
+    click() { this.play(480, 0.04, 'sine', 0.07); }
+    startMusic() {
+      if (!this.enabled || this.musicTimer) return;
+      this.init();
+      const notes = [220, 261.63, 329.63, 293.66];
+      let step = 0;
+      this.musicTimer = setInterval(() => {
+        if (!this.enabled) return;
+        this.play(notes[step % notes.length], 0.35, 'sine', 0.03);
+        step++;
+      }, 650);
+    }
+    stopMusic() {
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+    }
     win() {
       [523, 659, 784, 1046].forEach((f, i) => {
         setTimeout(() => this.play(f, 0.16, 'triangle', 0.12), i * 85);
@@ -735,9 +753,14 @@
       ctx.restore();
     }
 
-    // Draw dragged item following cursor
+    // Draw dragged item following cursor with movement glow effect
     if (draggedItem) {
       ctx.save();
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(draggedItem.px, draggedItem.py, tileSize * 0.38, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `${Math.floor(tileSize * 0.52)}px sans-serif`;
@@ -937,6 +960,16 @@
   btnSound.addEventListener('click', () => {
     sfx.enabled = !sfx.enabled;
     btnSound.textContent = sfx.enabled ? '🔊' : '🔇';
+    if (sfx.enabled) sfx.startMusic();
+    else sfx.stopMusic();
+  });
+
+  // Global button click sound & start ambient background music on first interaction
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button')) {
+      sfx.click();
+      sfx.startMusic();
+    }
   });
 
   // Calibration Sliders: Frequency, Focus, Gain
