@@ -64,9 +64,9 @@
       par: 6,
       map: [
         '########',
-        '#......#',
+        '#.o..p.#',
         '#.N..D.#',
-        '#......#',
+        '#..k...#',
         '########'
       ]
     },
@@ -76,9 +76,9 @@
       par: 9,
       map: [
         '#########',
-        '#N.....D#',
+        '#N.a...D#',
         '#..###..#',
-        '#N....D.#',
+        '#N..t.D.#',
         '#########'
       ]
     },
@@ -88,9 +88,9 @@
       par: 8,
       map: [
         '#########',
-        '#N.....D#',
+        '#N..k..D#',
         '#..###..#',
-        '#D.....I#',
+        '#D..p..I#',
         '#########'
       ]
     },
@@ -100,9 +100,9 @@
       par: 12,
       map: [
         '##########',
-        '#I..C...D#',
+        '#I..C.o.D#',
         '#..####..#',
-        '#N......D#',
+        '#N..a...D#',
         '##########'
       ]
     },
@@ -200,6 +200,7 @@
   let tileSize = 56;
   let bots = [];
   let crates = [];
+  let items = [];
   let moves = 0;
   let history = [];
   let completedLevels = new Set();
@@ -232,6 +233,7 @@
     grid = [];
     bots = [];
     crates = [];
+    items = [];
     moves = 0;
     history = [];
     won = false;
@@ -250,6 +252,10 @@
           row.push('.');
         } else if (ch === 'B') {
           crates.push({ x, y });
+          row.push('.');
+        } else if (ch === 'o' || ch === 'k' || ch === 'p' || ch === 'a' || ch === 't') {
+          const typeMap = { o: 'book', k: 'key', p: 'phone', a: 'bag', t: 'toy' };
+          items.push({ x, y, type: typeMap[ch] });
           row.push('.');
         } else {
           row.push(ch);
@@ -276,6 +282,7 @@
     history.push({
       bots: bots.map(b => ({ ...b })),
       crates: crates.map(c => ({ ...c })),
+      items: items.map(it => ({ ...it })),
       moves
     });
   }
@@ -285,6 +292,7 @@
     const prev = history.pop();
     bots = prev.bots;
     crates = prev.crates;
+    items = prev.items;
     moves = prev.moves;
     sfx.undo();
     updateHUD();
@@ -393,6 +401,14 @@
         bot.inverted = !bot.inverted;
         sfx.calibrate();
         spawnParticles(nx, ny, '#a855f7', 14);
+      }
+
+      // Collect Lost & Found Items (book, key, phone, bag, toy)
+      const itemIdx = items.findIndex(it => it.x === nx && it.y === ny);
+      if (itemIdx !== -1) {
+        items.splice(itemIdx, 1);
+        sfx.switchOn();
+        spawnParticles(nx, ny, '#fbbf24', 10);
       }
     }
 
@@ -552,6 +568,27 @@
       ctx.fillRect(px + pad + 3, py + pad + size - 6, 5, 3);
       ctx.fillStyle = '#22d3ee';
       ctx.fillRect(px + tileSize / 2 - 4, py + tileSize / 2 + 2, 8, 3);
+    }
+
+    // Lost & Found Items (Books, Keys, Phones, Bags, Toys)
+    const itemNow = performance.now();
+    for (const it of items) {
+      const floatY = Math.sin(itemNow * 0.005 + it.x + it.y) * 2;
+      const cx = (it.x + 0.5) * tileSize;
+      const cy = (it.y + 0.5) * tileSize + floatY;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${Math.floor(tileSize * 0.44)}px sans-serif`;
+      const iconMap = {
+        book: '📘',
+        key: '🔑',
+        phone: '📱',
+        bag: '🎒',
+        toy: '🧸'
+      };
+      ctx.fillText(iconMap[it.type] || '📦', cx, cy);
+      ctx.restore();
     }
 
     // 2D Robot Characters with Smooth Movement & Simple Animation
