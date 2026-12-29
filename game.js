@@ -173,6 +173,7 @@
   const levelsOverlay = document.getElementById('levels-overlay');
   const levelsGrid = document.getElementById('levels-grid');
 
+  const btnMenu = document.getElementById('btn-menu');
   const btnUndo = document.getElementById('btn-undo');
   const btnRestart = document.getElementById('btn-restart');
   const btnLevels = document.getElementById('btn-levels');
@@ -180,6 +181,16 @@
   const btnSound = document.getElementById('btn-sound');
   const btnReplay = document.getElementById('btn-replay');
   const btnNext = document.getElementById('btn-next');
+
+  const mainMenuOverlay = document.getElementById('main-menu-overlay');
+  const instructionsOverlay = document.getElementById('instructions-overlay');
+  const exitOverlay = document.getElementById('exit-overlay');
+  const btnMenuStart = document.getElementById('btn-menu-start');
+  const btnMenuLevels = document.getElementById('btn-menu-levels');
+  const btnMenuInstructions = document.getElementById('btn-menu-instructions');
+  const btnMenuExit = document.getElementById('btn-menu-exit');
+  const btnCloseInstructions = document.getElementById('btn-close-instructions');
+  const btnReturnMenu = document.getElementById('btn-return-menu');
 
   // --- Game State ---
   let currentLevelIdx = 0;
@@ -632,6 +643,42 @@
 
   document.querySelectorAll('.dpad-btn').forEach(btn => {
     btn.addEventListener('click', () => step(btn.dataset.dir));
+  });
+
+  btnMenu.addEventListener('click', () => {
+    winOverlay.classList.add('hidden');
+    levelsOverlay.classList.add('hidden');
+    instructionsOverlay.classList.add('hidden');
+    mainMenuOverlay.classList.remove('hidden');
+  });
+
+  btnMenuStart.addEventListener('click', () => {
+    mainMenuOverlay.classList.add('hidden');
+    loadLevel(0);
+  });
+
+  btnMenuLevels.addEventListener('click', () => {
+    mainMenuOverlay.classList.add('hidden');
+    openLevels();
+  });
+
+  btnMenuInstructions.addEventListener('click', () => {
+    instructionsOverlay.classList.remove('hidden');
+  });
+
+  btnCloseInstructions.addEventListener('click', () => {
+    instructionsOverlay.classList.add('hidden');
+  });
+
+  btnMenuExit.addEventListener('click', () => {
+    mainMenuOverlay.classList.add('hidden');
+    exitOverlay.classList.remove('hidden');
+    window.close();
+  });
+
+  btnReturnMenu.addEventListener('click', () => {
+    exitOverlay.classList.add('hidden');
+    mainMenuOverlay.classList.remove('hidden');
   });
 
   btnUndo.addEventListener('click', undo);

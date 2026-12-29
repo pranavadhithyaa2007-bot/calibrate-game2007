@@ -387,6 +387,47 @@ canvas {
   margin-top: 2px;
 }
 
+.menu-card {
+  max-width: 340px;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.menu-actions .btn {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 0.95rem;
+}
+
+.btn-danger {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+
+.btn-danger:hover {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: var(--magenta);
+}
+
+.instructions-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.instructions-list strong {
+  color: var(--text-main);
+}
+
 @media (max-width: 840px) {
   .game-stage {
     grid-template-columns: 1fr;

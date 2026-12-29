@@ -33,6 +33,7 @@
       </div>
 
       <div class="controls-bar">
+        <button id="btn-menu" class="btn" title="Main Menu">⌂ Menu</button>
         <button id="btn-undo" class="btn" title="Undo (Z)">↺ Undo</button>
         <button id="btn-restart" class="btn" title="Restart (R)">⟳ Restart</button>
         <button id="btn-levels" class="btn" title="Select Sector">☰ Sectors</button>
@@ -65,6 +66,52 @@
               <button id="btn-close-levels" class="btn btn-icon">✕</button>
             </div>
             <div id="levels-grid" class="levels-grid"></div>
+          </div>
+        </div>
+
+        <!-- Main Menu Overlay -->
+        <div id="main-menu-overlay" class="overlay">
+          <div class="overlay-card menu-card">
+            <div class="badge">LOST &amp; FOUND ROBOT BAY</div>
+            <h2>CALIBRATE</h2>
+            <p class="overlay-stats">Guide lost bots back to their charging docks.</p>
+            <div class="menu-actions">
+              <button id="btn-menu-start" class="btn btn-primary">▶ Start Game</button>
+              <button id="btn-menu-levels" class="btn">☰ Level Selection</button>
+              <button id="btn-menu-instructions" class="btn">? Instructions</button>
+              <button id="btn-menu-exit" class="btn btn-danger">✕ Exit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Instructions Overlay -->
+        <div id="instructions-overlay" class="overlay hidden">
+          <div class="overlay-card levels-card">
+            <div class="overlay-header">
+              <h2>Instructions</h2>
+              <button id="btn-close-instructions" class="btn btn-icon">✕</button>
+            </div>
+            <ul class="instructions-list">
+              <li><strong>Move:</strong> Use <strong>WASD</strong>, <strong>Arrow Keys</strong>, or the on-screen D-Pad.</li>
+              <li><strong>Normal Bot (Cyan):</strong> Moves in the exact direction you press.</li>
+              <li><strong>Inverted Bot (Magenta):</strong> Moves in the <em>opposite</em> direction.</li>
+              <li><strong>Calibrator Pad (Purple):</strong> Flips a bot between Normal and Inverted.</li>
+              <li><strong>Storage Boxes:</strong> Pushable crates that can block bots or hold switches.</li>
+              <li><strong>Switches &amp; Gates:</strong> Hold an amber switch to open red laser gates.</li>
+              <li><strong>Shortcuts:</strong> Press <strong>Z</strong> to Undo, <strong>R</strong> to Restart.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Exit Overlay -->
+        <div id="exit-overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <div class="badge">SYSTEM STANDBY</div>
+            <h2>Session Ended</h2>
+            <p class="overlay-stats">Thanks for playing Calibrate: Lost &amp; Found Bots. You may close this tab.</p>
+            <div class="overlay-actions">
+              <button id="btn-return-menu" class="btn btn-primary">Return to Menu</button>
+            </div>
           </div>
         </div>
       </div>
