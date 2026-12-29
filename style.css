@@ -547,3 +547,21 @@ canvas {
   background: rgba(244, 63, 94, 0.16);
   border-color: rgba(244, 63, 94, 0.45);
 }
+
+@media (max-width: 600px) {
+  .top-bar {
+    justify-content: center;
+    text-align: center;
+  }
+  .hud {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .controls-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .overlay-actions {
+    flex-wrap: wrap;
+  }
+}
