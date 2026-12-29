@@ -231,6 +231,7 @@
   let particles = [];
   let won = false;
   let detectorLocked = false;
+  let draggedItem = null;
 
   const DIRS = {
     up: { dx: 0, dy: -1 },
@@ -604,6 +605,7 @@
     // Lost & Found Items (Books, Keys, Phones, Bags, Toys)
     const itemNow = performance.now();
     for (const it of items) {
+      if (draggedItem && draggedItem.item === it) continue;
       const floatY = Math.sin(itemNow * 0.005 + it.x + it.y) * 2;
       const cx = (it.x + 0.5) * tileSize;
       const cy = (it.y + 0.5) * tileSize + floatY;
@@ -619,6 +621,17 @@
         toy: '🧸'
       };
       ctx.fillText(iconMap[it.type] || '📦', cx, cy);
+      ctx.restore();
+    }
+
+    // Draw dragged item following cursor
+    if (draggedItem) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${Math.floor(tileSize * 0.52)}px sans-serif`;
+      const iconMap = { book: '📘', key: '🔑', phone: '📱', bag: '🎒', toy: '🧸' };
+      ctx.fillText(iconMap[draggedItem.item.type] || '📦', draggedItem.px, draggedItem.py);
       ctx.restore();
     }
 
@@ -856,6 +869,53 @@
   });
 
   updateCalibrationFeedback();
+
+  // Mouse Drag-and-Drop for Lost & Found Objects into Storage Boxes
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      px: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      py: ((e.clientY - rect.top) / rect.height) * canvas.height
+    };
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    const { px, py } = getCanvasPos(e);
+    const gx = Math.floor(px / tileSize);
+    const gy = Math.floor(py / tileSize);
+    const found = items.find(it => it.x === gx && it.y === gy);
+    if (found) {
+      draggedItem = { item: found, px, py };
+      canvas.style.cursor = 'grabbing';
+    }
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (!draggedItem) return;
+    const { px, py } = getCanvasPos(e);
+    draggedItem.px = px;
+    draggedItem.py = py;
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!draggedItem) return;
+    const gx = Math.floor(draggedItem.px / tileSize);
+    const gy = Math.floor(draggedItem.py / tileSize);
+    const targetBox = crates.find(c => c.x === gx && c.y === gy);
+
+    if (targetBox) {
+      const idx = items.indexOf(draggedItem.item);
+      if (idx !== -1) items.splice(idx, 1);
+      sfx.switchOn();
+      spawnParticles(gx, gy, '#10b981', 12);
+      updateClues();
+    } else {
+      sfx.bump();
+    }
+
+    draggedItem = null;
+    canvas.style.cursor = 'default';
+  });
 
   // Start!
   loadLevel(0);
