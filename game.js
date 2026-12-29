@@ -243,10 +243,10 @@
       for (let x = 0; x < cols; x++) {
         const ch = map[y][x];
         if (ch === 'N') {
-          bots.push({ x, y, inverted: false, id: bots.length });
+          bots.push({ x, y, rx: x, ry: y, inverted: false, id: bots.length });
           row.push('.');
         } else if (ch === 'I') {
-          bots.push({ x, y, inverted: true, id: bots.length });
+          bots.push({ x, y, rx: x, ry: y, inverted: true, id: bots.length });
           row.push('.');
         } else if (ch === 'B') {
           crates.push({ x, y });
@@ -554,15 +554,34 @@
       ctx.fillRect(px + tileSize / 2 - 4, py + tileSize / 2 + 2, 8, 3);
     }
 
-    // Bots
+    // 2D Robot Characters with Smooth Movement & Simple Animation
+    const now = performance.now();
     for (const b of bots) {
-      const cx = (b.x + 0.5) * tileSize;
-      const cy = (b.y + 0.5) * tileSize;
+      // Smoothly interpolate rendered position toward target grid cell
+      b.rx += (b.x - b.rx) * 0.28;
+      b.ry += (b.y - b.ry) * 0.28;
+
+      const bob = Math.sin(now * 0.006 + b.id * 1.5) * 2.2;
+      const cx = (b.rx + 0.5) * tileSize;
+      const cy = (b.ry + 0.5) * tileSize + bob;
       const r = tileSize * 0.34;
       const color = b.inverted ? '#f43f5e' : '#22d3ee';
       const docked = grid[b.y][b.x] === 'D';
 
-      // Glow
+      // Antenna
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx, cy - r - 6);
+      ctx.stroke();
+      ctx.fillStyle = (Math.sin(now * 0.008 + b.id) > 0) ? color : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy - r - 7, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 1;
+
+      // Glow & Body
       ctx.save();
       ctx.shadowColor = color;
       ctx.shadowBlur = docked ? 18 : 10;
@@ -578,14 +597,20 @@
       ctx.roundRect(cx - r * 0.72, cy - r * 0.35, r * 1.44, r * 0.65, 5);
       ctx.fill();
 
-      // Eyes
+      // Blinking & Directional Eyes
+      const blinking = (Math.floor(now / 180) + b.id * 7) % 24 === 0;
       const eyeOffsetX = (b.inverted ? -lastDir.dx : lastDir.dx) * 3;
       const eyeOffsetY = (b.inverted ? -lastDir.dy : lastDir.dy) * 2;
       ctx.fillStyle = docked ? '#10b981' : '#ffffff';
-      ctx.beginPath();
-      ctx.arc(cx - r * 0.3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 3.2, 0, Math.PI * 2);
-      ctx.arc(cx + r * 0.3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 3.2, 0, Math.PI * 2);
-      ctx.fill();
+      if (blinking) {
+        ctx.fillRect(cx - r * 0.3 - 3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 6, 1.5);
+        ctx.fillRect(cx + r * 0.3 - 3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 6, 1.5);
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 3.2, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Particles
@@ -606,9 +631,7 @@
       ctx.globalAlpha = 1;
     }
 
-    if (particles.length > 0) {
-      requestAnimationFrame(render);
-    }
+    requestAnimationFrame(render);
   }
 
   // --- Level Select UI ---
