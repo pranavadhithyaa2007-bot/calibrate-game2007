@@ -232,12 +232,32 @@ canvas {
   vertical-align: middle;
 }
 
-.swatch-cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
-.swatch-magenta { background: var(--magenta); box-shadow: 0 0 6px var(--magenta); }
-.swatch-dock { background: var(--green); border: 2px solid #a7f3d0; }
-.swatch-calib { background: var(--purple); }
-.swatch-switch { background: var(--amber); }
-.swatch-crate { background: #94a3b8; }
+.swatch-cyan {
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+}
+
+.swatch-magenta {
+  background: var(--magenta);
+  box-shadow: 0 0 6px var(--magenta);
+}
+
+.swatch-dock {
+  background: var(--green);
+  border: 2px solid #a7f3d0;
+}
+
+.swatch-calib {
+  background: var(--purple);
+}
+
+.swatch-switch {
+  background: var(--amber);
+}
+
+.swatch-crate {
+  background: #94a3b8;
+}
 
 .dpad-card {
   display: flex;
@@ -267,10 +287,25 @@ canvas {
   border-color: var(--cyan);
 }
 
-.dpad-btn.up { grid-column: 2; grid-row: 1; }
-.dpad-btn.left { grid-column: 1; grid-row: 2; }
-.dpad-btn.down { grid-column: 2; grid-row: 2; }
-.dpad-btn.right { grid-column: 3; grid-row: 2; }
+.dpad-btn.up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad-btn.left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad-btn.down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.dpad-btn.right {
+  grid-column: 3;
+  grid-row: 2;
+}
 
 .key-tip {
   font-size: 0.75rem;
@@ -432,4 +467,48 @@ canvas {
   .game-stage {
     grid-template-columns: 1fr;
   }
+}
+
+.calib-feedback {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid transparent;
+}
+
+.calib-feedback.correct {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.calib-feedback.incorrect {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+
+.calib-feedback {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid transparent;
+}
+
+.calib-feedback.correct {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.calib-feedback.incorrect {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fda4af;
 }

@@ -763,21 +763,46 @@
   const valFrequency = document.getElementById('val-frequency');
   const valFocus = document.getElementById('val-focus');
   const valGain = document.getElementById('val-gain');
+  const calibFeedback = document.getElementById('calib-feedback');
+
+  function updateCalibrationFeedback() {
+    const freq = Number(sliderFrequency.value);
+    const focus = Number(sliderFocus.value);
+    const gain = Number(sliderGain.value);
+
+    const issues = [];
+    if (freq < 20 || freq > 40) issues.push('Frequency (20–40 Hz)');
+    if (focus < 8 || focus > 20) issues.push('Focus (8–20)');
+    if (gain < 50) issues.push('Gain (50–100%)');
+
+    if (issues.length === 0) {
+      calibFeedback.className = 'calib-feedback correct';
+      calibFeedback.textContent = '✓ Calibration Correct — Signal Locked';
+    } else {
+      calibFeedback.className = 'calib-feedback incorrect';
+      calibFeedback.textContent = `✕ Calibration Incorrect — Adjust ${issues.join(', ')}`;
+    }
+  }
 
   sliderFrequency.addEventListener('input', () => {
     calibSpeed = Number(sliderFrequency.value) / 100;
     valFrequency.textContent = `${sliderFrequency.value} Hz`;
+    updateCalibrationFeedback();
   });
 
   sliderFocus.addEventListener('input', () => {
     calibGlow = Number(sliderFocus.value);
     valFocus.textContent = sliderFocus.value;
+    updateCalibrationFeedback();
   });
 
   sliderGain.addEventListener('input', () => {
     calibVolume = Number(sliderGain.value) / 100;
     valGain.textContent = `${sliderGain.value}%`;
+    updateCalibrationFeedback();
   });
+
+  updateCalibrationFeedback();
 
   // Start!
   loadLevel(0);
