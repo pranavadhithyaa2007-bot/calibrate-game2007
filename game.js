@@ -1,0 +1,631 @@
+(() => {
+  'use strict';
+
+  // --- Sound Synthesizer (Web Audio API) ---
+  class SoundFX {
+    constructor() {
+      this.enabled = true;
+      this.ctx = null;
+    }
+    init() {
+      if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+    play(freq, duration = 0.08, type = 'sine', vol = 0.12) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    }
+    move() { this.play(320, 0.05, 'triangle', 0.08); }
+    bump() { this.play(130, 0.09, 'sawtooth', 0.07); }
+    calibrate() {
+      this.play(520, 0.08, 'sine', 0.12);
+      setTimeout(() => this.play(780, 0.12, 'sine', 0.12), 60);
+    }
+    switchOn() { this.play(620, 0.08, 'square', 0.06); }
+    undo() { this.play(240, 0.06, 'triangle', 0.08); }
+    win() {
+      [523, 659, 784, 1046].forEach((f, i) => {
+        setTimeout(() => this.play(f, 0.16, 'triangle', 0.12), i * 85);
+      });
+    }
+  }
+
+  const sfx = new SoundFX();
+
+  // --- Level Definitions ---
+  // Legend:
+  // '#' = Wall
+  // '.' = Floor
+  // 'D' = Found Dock (target)
+  // 'C' = Calibrator Pad (flips bot polarity)
+  // 'S' = Switch (opens all gates 'G' while pressed)
+  // 'G' = Laser Gate (passable only when at least one Switch is pressed)
+  // 'B' = Pushable Crate
+  // 'N' = Normal Bot (Cyan)
+  // 'I' = Inverted Bot (Magenta - moves opposite to input)
+  const LEVELS = [
+    {
+      name: 'Sector 01: First Signal',
+      hint: 'Guide the lost bot to the green Found Dock using WASD or Arrow keys.',
+      par: 6,
+      map: [
+        '########',
+        '#......#',
+        '#.N..D.#',
+        '#......#',
+        '########'
+      ]
+    },
+    {
+      name: 'Sector 02: Dual Sync',
+      hint: 'Both bots move together! Use walls to align them onto their docks.',
+      par: 9,
+      map: [
+        '#########',
+        '#N.....D#',
+        '#..###..#',
+        '#N....D.#',
+        '#########'
+      ]
+    },
+    {
+      name: 'Sector 03: Polarity Flip',
+      hint: 'The Magenta bot is Inverted—it moves in the OPPOSITE direction of your input!',
+      par: 8,
+      map: [
+        '#########',
+        '#N.....D#',
+        '#..###..#',
+        '#D.....I#',
+        '#########'
+      ]
+    },
+    {
+      name: 'Sector 04: Re-Calibrate',
+      hint: 'Step on the purple Calibrator Pad to flip a bot between Normal and Inverted.',
+      par: 12,
+      map: [
+        '##########',
+        '#I..C...D#',
+        '#..####..#',
+        '#N......D#',
+        '##########'
+      ]
+    },
+    {
+      name: 'Sector 05: Cargo Bay',
+      hint: 'Pushable crates block paths—or help you stop a bot in the right spot.',
+      par: 14,
+      map: [
+        '##########',
+        '#N..B...D#',
+        '#...#....#',
+        '#I..B...D#',
+        '##########'
+      ]
+    },
+    {
+      name: 'Sector 06: Laser Gate',
+      hint: 'Hold the amber Switch with a bot or crate to open the Laser Gate.',
+      par: 16,
+      map: [
+        '##########',
+        '#N..S.#.D#',
+        '#.....G..#',
+        '#N....#.D#',
+        '##########'
+      ]
+    },
+    {
+      name: 'Sector 07: Mirror Maze',
+      hint: 'Calibrate wisely! One bot may need to stay inverted while the other flips.',
+      par: 18,
+      map: [
+        '###########',
+        '#I...#...D#',
+        '#..C.#....#',
+        '#....G..S.#',
+        '#N...#...D#',
+        '###########'
+      ]
+    },
+    {
+      name: 'Sector 08: Master Calibration',
+      hint: 'Three lost bots, crates, and a laser gate. Bring them all home!',
+      par: 24,
+      map: [
+        '###########',
+        '#N..B.S..D#',
+        '#...#.#...#',
+        '#I..C.G..D#',
+        '#...#.#...#',
+        '#N.......D#',
+        '###########'
+      ]
+    }
+  ];
+
+  // --- DOM Elements ---
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const levelDisplay = document.getElementById('level-display');
+  const movesDisplay = document.getElementById('moves-display');
+  const parDisplay = document.getElementById('par-display');
+  const levelNameEl = document.getElementById('level-name');
+  const levelHintEl = document.getElementById('level-hint');
+
+  const winOverlay = document.getElementById('win-overlay');
+  const winStatsEl = document.getElementById('win-stats');
+  const levelsOverlay = document.getElementById('levels-overlay');
+  const levelsGrid = document.getElementById('levels-grid');
+
+  const btnUndo = document.getElementById('btn-undo');
+  const btnRestart = document.getElementById('btn-restart');
+  const btnLevels = document.getElementById('btn-levels');
+  const btnCloseLevels = document.getElementById('btn-close-levels');
+  const btnSound = document.getElementById('btn-sound');
+  const btnReplay = document.getElementById('btn-replay');
+  const btnNext = document.getElementById('btn-next');
+
+  // --- Game State ---
+  let currentLevelIdx = 0;
+  let grid = [];
+  let rows = 0;
+  let cols = 0;
+  let tileSize = 56;
+  let bots = [];
+  let crates = [];
+  let moves = 0;
+  let history = [];
+  let completedLevels = new Set();
+  let lastDir = { dx: 0, dy: 1 };
+  let particles = [];
+  let won = false;
+
+  const DIRS = {
+    up: { dx: 0, dy: -1 },
+    down: { dx: 0, dy: 1 },
+    left: { dx: -1, dy: 0 },
+    right: { dx: 1, dy: 0 }
+  };
+
+  // --- Initialization ---
+  function loadLevel(idx) {
+    currentLevelIdx = idx;
+    const lvl = LEVELS[idx];
+    const map = lvl.map;
+    rows = map.length;
+    cols = map[0].length;
+
+    // Fit canvas nicely
+    const maxW = 640;
+    const maxH = 480;
+    tileSize = Math.floor(Math.min(maxW / cols, maxH / rows));
+    canvas.width = cols * tileSize;
+    canvas.height = rows * tileSize;
+
+    grid = [];
+    bots = [];
+    crates = [];
+    moves = 0;
+    history = [];
+    won = false;
+    particles = [];
+    lastDir = { dx: 0, dy: 1 };
+
+    for (let y = 0; y < rows; y++) {
+      const row = [];
+      for (let x = 0; x < cols; x++) {
+        const ch = map[y][x];
+        if (ch === 'N') {
+          bots.push({ x, y, inverted: false, id: bots.length });
+          row.push('.');
+        } else if (ch === 'I') {
+          bots.push({ x, y, inverted: true, id: bots.length });
+          row.push('.');
+        } else if (ch === 'B') {
+          crates.push({ x, y });
+          row.push('.');
+        } else {
+          row.push(ch);
+        }
+      }
+      grid.push(row);
+    }
+
+    winOverlay.classList.add('hidden');
+    updateHUD();
+    render();
+  }
+
+  function updateHUD() {
+    const lvl = LEVELS[currentLevelIdx];
+    levelDisplay.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+    movesDisplay.textContent = moves;
+    parDisplay.textContent = lvl.par;
+    levelNameEl.textContent = lvl.name;
+    levelHintEl.textContent = lvl.hint;
+  }
+
+  function saveSnapshot() {
+    history.push({
+      bots: bots.map(b => ({ ...b })),
+      crates: crates.map(c => ({ ...c })),
+      moves
+    });
+  }
+
+  function undo() {
+    if (history.length === 0 || won) return;
+    const prev = history.pop();
+    bots = prev.bots;
+    crates = prev.crates;
+    moves = prev.moves;
+    sfx.undo();
+    updateHUD();
+    render();
+  }
+
+  function isSwitchPressed() {
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (grid[y][x] === 'S') {
+          if (bots.some(b => b.x === x && b.y === y) || crates.some(c => c.x === x && c.y === y)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  function isSolid(x, y, gateOpen) {
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return true;
+    const tile = grid[y][x];
+    if (tile === '#') return true;
+    if (tile === 'G' && !gateOpen) return true;
+    return false;
+  }
+
+  function spawnParticles(gx, gy, color, count = 12) {
+    const cx = (gx + 0.5) * tileSize;
+    const cy = (gy + 0.5) * tileSize;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 1.2 + Math.random() * 2.5;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        color
+      });
+    }
+  }
+
+  function step(dirName) {
+    if (won) return;
+    const dir = DIRS[dirName];
+    if (!dir) return;
+
+    lastDir = dir;
+    saveSnapshot();
+
+    const gateOpen = isSwitchPressed();
+    let anyMoved = false;
+    let bumped = false;
+
+    // Sort bots so we process front-most bots first in their movement direction
+    // to avoid false collisions when two bots move in tandem.
+    const order = [...bots].sort((a, b) => {
+      const adx = a.inverted ? -dir.dx : dir.dx;
+      const ady = a.inverted ? -dir.dy : dir.dy;
+      return (b.x * adx + b.y * ady) - (a.x * adx + a.y * ady);
+    });
+
+    for (const bot of order) {
+      const dx = bot.inverted ? -dir.dx : dir.dx;
+      const dy = bot.inverted ? -dir.dy : dir.dy;
+      const nx = bot.x + dx;
+      const ny = bot.y + dy;
+
+      if (isSolid(nx, ny, gateOpen)) {
+        bumped = true;
+        continue;
+      }
+
+      // Check if another bot is already at (nx, ny)
+      if (bots.some(other => other.id !== bot.id && other.x === nx && other.y === ny)) {
+        bumped = true;
+        continue;
+      }
+
+      // Check if a crate is at (nx, ny)
+      const crate = crates.find(c => c.x === nx && c.y === ny);
+      if (crate) {
+        const cx = crate.x + dx;
+        const cy = crate.y + dy;
+        const crateBlocked =
+          isSolid(cx, cy, gateOpen) ||
+          crates.some(c => c !== crate && c.x === cx && c.y === cy) ||
+          bots.some(b => b.x === cx && b.y === cy);
+
+        if (crateBlocked) {
+          bumped = true;
+          continue;
+        }
+        crate.x = cx;
+        crate.y = cy;
+      }
+
+      bot.x = nx;
+      bot.y = ny;
+      anyMoved = true;
+
+      // Check Calibrator Pad
+      if (grid[ny][nx] === 'C') {
+        bot.inverted = !bot.inverted;
+        sfx.calibrate();
+        spawnParticles(nx, ny, '#a855f7', 14);
+      }
+    }
+
+    if (anyMoved) {
+      moves++;
+      sfx.move();
+      if (!gateOpen && isSwitchPressed()) {
+        sfx.switchOn();
+      }
+      updateHUD();
+      checkWin();
+    } else {
+      history.pop();
+      if (bumped) sfx.bump();
+    }
+
+    render();
+  }
+
+  function checkWin() {
+    const allDocked = bots.every(b => grid[b.y][b.x] === 'D');
+    if (allDocked) {
+      won = true;
+      completedLevels.add(currentLevelIdx);
+      sfx.win();
+      bots.forEach(b => spawnParticles(b.x, b.y, '#10b981', 18));
+
+      const lvl = LEVELS[currentLevelIdx];
+      winStatsEl.textContent = `Moves: ${moves} (Par: ${lvl.par})`;
+      btnNext.style.display = currentLevelIdx < LEVELS.length - 1 ? 'inline-block' : 'none';
+      setTimeout(() => {
+        winOverlay.classList.remove('hidden');
+      }, 280);
+    }
+  }
+
+  // --- Rendering ---
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const gateOpen = isSwitchPressed();
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const px = x * tileSize;
+        const py = y * tileSize;
+        const tile = grid[y][x];
+
+        // Base floor
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#0f172a' : '#131d33';
+        ctx.fillRect(px, py, tileSize, tileSize);
+
+        // Subtle grid line
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.strokeRect(px, py, tileSize, tileSize);
+
+        if (tile === '#') {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(px + 2, py + 2, tileSize - 4, tileSize - 4);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 3, py + 3, tileSize - 6, tileSize - 6);
+          ctx.lineWidth = 1;
+        } else if (tile === 'D') {
+          // Found Dock
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+          ctx.fillRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 6, py + 6, tileSize - 12, tileSize - 12);
+          ctx.lineWidth = 1;
+
+          ctx.fillStyle = '#10b981';
+          ctx.font = `bold ${Math.floor(tileSize * 0.24)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('DOCK', px + tileSize / 2, py + tileSize / 2);
+        } else if (tile === 'C') {
+          // Calibrator Pad
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.22)';
+          ctx.beginPath();
+          ctx.arc(px + tileSize / 2, py + tileSize / 2, tileSize * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#a855f7';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.lineWidth = 1;
+
+          ctx.fillStyle = '#e9d5ff';
+          ctx.font = `${Math.floor(tileSize * 0.36)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⇄', px + tileSize / 2, py + tileSize / 2);
+        } else if (tile === 'S') {
+          // Switch
+          ctx.fillStyle = gateOpen ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.15)';
+          ctx.fillRect(px + 8, py + 8, tileSize - 16, tileSize - 16);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 8, py + 8, tileSize - 16, tileSize - 16);
+          ctx.lineWidth = 1;
+        } else if (tile === 'G') {
+          // Laser Gate
+          if (!gateOpen) {
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+            ctx.fillRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px + 6, py + tileSize / 2);
+            ctx.lineTo(px + tileSize - 6, py + tileSize / 2);
+            ctx.stroke();
+            ctx.lineWidth = 1;
+          } else {
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.3)';
+            ctx.setLineDash([4, 4]);
+            ctx.strokeRect(px + 6, py + 6, tileSize - 12, tileSize - 12);
+            ctx.setLineDash([]);
+          }
+        }
+      }
+    }
+
+    // Crates
+    for (const c of crates) {
+      const px = c.x * tileSize;
+      const py = c.y * tileSize;
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(px + 6, py + 6, tileSize - 12, tileSize - 12);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 6, py + 6, tileSize - 12, tileSize - 12);
+      ctx.beginPath();
+      ctx.moveTo(px + 8, py + 8);
+      ctx.lineTo(px + tileSize - 8, py + tileSize - 8);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+
+    // Bots
+    for (const b of bots) {
+      const cx = (b.x + 0.5) * tileSize;
+      const cy = (b.y + 0.5) * tileSize;
+      const r = tileSize * 0.34;
+      const color = b.inverted ? '#f43f5e' : '#22d3ee';
+      const docked = grid[b.y][b.x] === 'D';
+
+      // Glow
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = docked ? 18 : 10;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(cx - r, cy - r, r * 2, r * 2, 10);
+      ctx.fill();
+      ctx.restore();
+
+      // Visor
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.roundRect(cx - r * 0.72, cy - r * 0.35, r * 1.44, r * 0.65, 5);
+      ctx.fill();
+
+      // Eyes
+      const eyeOffsetX = (b.inverted ? -lastDir.dx : lastDir.dx) * 3;
+      const eyeOffsetY = (b.inverted ? -lastDir.dy : lastDir.dy) * 2;
+      ctx.fillStyle = docked ? '#10b981' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 3.2, 0, Math.PI * 2);
+      ctx.arc(cx + r * 0.3 + eyeOffsetX, cy - r * 0.02 + eyeOffsetY, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 0.04;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    if (particles.length > 0) {
+      requestAnimationFrame(render);
+    }
+  }
+
+  // --- Level Select UI ---
+  function openLevels() {
+    levelsGrid.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'level-tile' + (completedLevels.has(idx) ? ' completed' : '');
+      btn.innerHTML = `
+        <div class="lt-num">SECTOR ${String(idx + 1).padStart(2, '0')} ${completedLevels.has(idx) ? '✓' : ''}</div>
+        <div class="lt-name">${lvl.name.replace(/^Sector \d+:\s*/, '')}</div>
+      `;
+      btn.addEventListener('click', () => {
+        levelsOverlay.classList.add('hidden');
+        loadLevel(idx);
+      });
+      levelsGrid.appendChild(btn);
+    });
+    levelsOverlay.classList.remove('hidden');
+  }
+
+  // --- Event Listeners ---
+  window.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    if (key === 'arrowup' || key === 'w') { e.preventDefault(); step('up'); }
+    else if (key === 'arrowdown' || key === 's') { e.preventDefault(); step('down'); }
+    else if (key === 'arrowleft' || key === 'a') { e.preventDefault(); step('left'); }
+    else if (key === 'arrowright' || key === 'd') { e.preventDefault(); step('right'); }
+    else if (key === 'z') { undo(); }
+    else if (key === 'r') { loadLevel(currentLevelIdx); }
+  });
+
+  document.querySelectorAll('.dpad-btn').forEach(btn => {
+    btn.addEventListener('click', () => step(btn.dataset.dir));
+  });
+
+  btnUndo.addEventListener('click', undo);
+  btnRestart.addEventListener('click', () => loadLevel(currentLevelIdx));
+  btnLevels.addEventListener('click', openLevels);
+  btnCloseLevels.addEventListener('click', () => levelsOverlay.classList.add('hidden'));
+  btnReplay.addEventListener('click', () => loadLevel(currentLevelIdx));
+  btnNext.addEventListener('click', () => {
+    if (currentLevelIdx < LEVELS.length - 1) {
+      loadLevel(currentLevelIdx + 1);
+    }
+  });
+  btnSound.addEventListener('click', () => {
+    sfx.enabled = !sfx.enabled;
+    btnSound.textContent = sfx.enabled ? '🔊' : '🔇';
+  });
+
+  // Start!
+  loadLevel(0);
+})();

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calibrate: Lost and Found Bots</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⚙</div>
+        <div>
+          <h1>CALIBRATE</h1>
+          <p class="subtitle">Lost &amp; Found Bots</p>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="hud-pill">
+          <span class="hud-label">SECTOR</span>
+          <span id="level-display" class="hud-value">1 / 8</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">MOVES</span>
+          <span id="moves-display" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">PAR</span>
+          <span id="par-display" class="hud-value">-</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="btn-undo" class="btn" title="Undo (Z)">↺ Undo</button>
+        <button id="btn-restart" class="btn" title="Restart (R)">⟳ Restart</button>
+        <button id="btn-levels" class="btn" title="Select Sector">☰ Sectors</button>
+        <button id="btn-sound" class="btn btn-icon" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <main class="game-stage">
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="640" height="512"></canvas>
+
+        <!-- Win / Level Complete Overlay -->
+        <div id="win-overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <div class="badge">SECTOR CALIBRATED</div>
+            <h2 id="win-title">All Bots Found!</h2>
+            <p id="win-stats" class="overlay-stats">Moves: 0 (Par: 0)</p>
+            <div class="overlay-actions">
+              <button id="btn-replay" class="btn">Replay</button>
+              <button id="btn-next" class="btn btn-primary">Next Sector →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Select Overlay -->
+        <div id="levels-overlay" class="overlay hidden">
+          <div class="overlay-card levels-card">
+            <div class="overlay-header">
+              <h2>Select Sector</h2>
+              <button id="btn-close-levels" class="btn btn-icon">✕</button>
+            </div>
+            <div id="levels-grid" class="levels-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="panel-card">
+          <h3 id="level-name">Sector 01: First Signal</h3>
+          <p id="level-hint" class="hint-text">
+            Guide all lost bots to their matching charging docks.
+          </p>
+        </div>
+
+        <div class="panel-card">
+          <h4>Legend</h4>
+          <ul class="legend-list">
+            <li><span class="swatch swatch-cyan"></span> <strong>Normal Bot:</strong> Moves with your input.</li>
+            <li><span class="swatch swatch-magenta"></span> <strong>Inverted Bot:</strong> Moves opposite to your input!</li>
+            <li><span class="swatch swatch-dock"></span> <strong>Found Dock:</strong> Park every bot on a dock.</li>
+            <li><span class="swatch swatch-calib"></span> <strong>Calibrator:</strong> Flips Normal ↔ Inverted.</li>
+            <li><span class="swatch swatch-switch"></span> <strong>Switch &amp; Gate:</strong> Hold switch to open gates.</li>
+            <li><span class="swatch swatch-crate"></span> <strong>Crate:</strong> Pushable block.</li>
+          </ul>
+        </div>
+
+        <div class="panel-card dpad-card">
+          <div class="dpad">
+            <button class="dpad-btn up" data-dir="up" aria-label="Move Up">▲</button>
+            <button class="dpad-btn left" data-dir="left" aria-label="Move Left">◀</button>
+            <button class="dpad-btn down" data-dir="down" aria-label="Move Down">▼</button>
+            <button class="dpad-btn right" data-dir="right" aria-label="Move Right">▶</button>
+          </div>
+          <p class="key-tip">Use <strong>WASD</strong> or <strong>Arrow Keys</strong> • <strong>Z</strong> Undo • <strong>R</strong> Restart</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
