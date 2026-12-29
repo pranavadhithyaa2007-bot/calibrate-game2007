@@ -156,6 +156,23 @@
         '#N.......D#',
         '###########'
       ]
+    },
+    {
+      name: 'Sector 09: Overdrive (Hard)',
+      hint: 'HARD MODE: 5 objects, masked clues, 25 Energy max, and only 2 calibration attempts!',
+      par: 22,
+      hard: true,
+      maxEnergy: 25,
+      maxCalibAttempts: 2,
+      map: [
+        '###########',
+        '#N.o.B.p.D#',
+        '#..#.#.#..#',
+        '#I.k.C.a.D#',
+        '#..#.G.#..#',
+        '#B..t..S.D#',
+        '###########'
+      ]
     }
   ];
 
@@ -184,8 +201,15 @@
       cluesListEl.innerHTML = '<div class="clue-item">All lost objects in this sector have been found!</div>';
       return;
     }
+    const lvl = LEVELS[currentLevelIdx];
+    const isHard = !!lvl.hard;
     cluesListEl.innerHTML = items.map((it, idx) => {
       const c = OBJECT_CLUES[it.type];
+      if (isHard) {
+        return `<div class="clue-item">
+          <strong>Item #${idx + 1}:</strong> Colour: ??? • Size: ${c.size} • Shape: ??? • Category: ${c.category}
+        </div>`;
+      }
       return `<div class="clue-item">
         <strong>Item #${idx + 1}:</strong> Colour: ${c.colour} • Size: ${c.size} • Shape: ${c.shape} • Category: ${c.category}
       </div>`;
@@ -233,6 +257,8 @@
   let particles = [];
   let won = false;
   let detectorLocked = false;
+  let calibAttemptsLeft = Infinity;
+  let energyLeft = Infinity;
   let draggedItem = null;
 
   const DIRS = {
@@ -265,6 +291,8 @@
     history = [];
     won = false;
     detectorLocked = false;
+    calibAttemptsLeft = lvl.maxCalibAttempts ?? Infinity;
+    energyLeft = lvl.maxEnergy ?? Infinity;
     particles = [];
     if (btnLockDetector) {
       btnLockDetector.disabled = false;
@@ -451,6 +479,14 @@
 
     if (anyMoved) {
       moves++;
+      if (energyLeft !== Infinity) {
+        energyLeft--;
+        if (energyLeft <= 0 && !won) {
+          sfx.bump();
+          levelHintEl.textContent = '⚡ Out of Energy! Press R or Restart to try again.';
+          won = true;
+        }
+      }
       sfx.move();
       if (!gateOpen && isSwitchPressed()) {
         sfx.switchOn();
@@ -836,7 +872,7 @@
   }
 
   btnLockDetector.addEventListener('click', () => {
-    if (detectorLocked) return;
+    if (detectorLocked || calibAttemptsLeft <= 0) return;
     if (isCalibrationCorrect()) {
       detectorLocked = true;
       score += 150;
@@ -847,6 +883,18 @@
       calibFeedback.textContent = '🔒 Calibration Locked & Confirmed!';
       sfx.calibrate();
     } else {
+      if (calibAttemptsLeft !== Infinity) {
+        calibAttemptsLeft--;
+        if (calibAttemptsLeft <= 0) {
+          btnLockDetector.disabled = true;
+          btnLockDetector.textContent = '✕ No Attempts Left';
+          calibFeedback.className = 'calib-feedback incorrect';
+          calibFeedback.textContent = '✕ Out of calibration attempts! Restart sector.';
+        } else {
+          calibFeedback.className = 'calib-feedback incorrect';
+          calibFeedback.textContent = `✕ Calibration Incorrect — ${calibAttemptsLeft} attempt(s) left`;
+        }
+      }
       sfx.bump();
     }
   });
