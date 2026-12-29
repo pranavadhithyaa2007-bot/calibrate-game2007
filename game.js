@@ -186,6 +186,10 @@
   const movesDisplay = document.getElementById('moves-display');
   const parDisplay = document.getElementById('par-display');
   const scoreDisplay = document.getElementById('score-display');
+  const energyDisplay = document.getElementById('energy-display');
+  const sortedDisplay = document.getElementById('sorted-display');
+  const storageDisplay = document.getElementById('storage-display');
+  const attemptsDisplay = document.getElementById('attempts-display');
   const levelNameEl = document.getElementById('level-name');
   const levelHintEl = document.getElementById('level-hint');
   const cluesListEl = document.getElementById('clues-list');
@@ -252,6 +256,7 @@
   let bots = [];
   let crates = [];
   let items = [];
+  let totalItemsInLevel = 0;
   let blockers = [];
   let moves = 0;
   let score = 0;
@@ -330,6 +335,7 @@
     }
 
     winOverlay.classList.add('hidden');
+    totalItemsInLevel = items.length;
     updateHUD();
     render();
   }
@@ -340,6 +346,17 @@
     movesDisplay.textContent = moves;
     parDisplay.textContent = lvl.par;
     if (scoreDisplay) scoreDisplay.textContent = score;
+    if (energyDisplay) energyDisplay.textContent = energyLeft === Infinity ? '∞' : energyLeft;
+    if (sortedDisplay) {
+      const sortedCount = Math.max(0, totalItemsInLevel - items.length);
+      sortedDisplay.textContent = `${sortedCount}/${totalItemsInLevel}`;
+    }
+    if (storageDisplay) {
+      const used = crates.reduce((sum, c) => sum + c.stored, 0);
+      const cap = crates.reduce((sum, c) => sum + c.capacity, 0);
+      storageDisplay.textContent = `${used}/${cap}`;
+    }
+    if (attemptsDisplay) attemptsDisplay.textContent = calibAttemptsLeft === Infinity ? '∞' : calibAttemptsLeft;
     levelNameEl.textContent = lvl.name;
     levelHintEl.textContent = lvl.hint;
     updateClues();
@@ -943,6 +960,7 @@
           calibFeedback.className = 'calib-feedback incorrect';
           calibFeedback.textContent = `✕ Calibration Incorrect — ${calibAttemptsLeft} attempt(s) left`;
         }
+        updateHUD();
       }
       sfx.bump();
     }
