@@ -756,6 +756,29 @@
     btnSound.textContent = sfx.enabled ? '🔊' : '🔇';
   });
 
+  // Calibration Sliders: Frequency, Focus, Gain
+  const sliderFrequency = document.getElementById('slider-frequency');
+  const sliderFocus = document.getElementById('slider-focus');
+  const sliderGain = document.getElementById('slider-gain');
+  const valFrequency = document.getElementById('val-frequency');
+  const valFocus = document.getElementById('val-focus');
+  const valGain = document.getElementById('val-gain');
+
+  sliderFrequency.addEventListener('input', () => {
+    calibSpeed = Number(sliderFrequency.value) / 100;
+    valFrequency.textContent = `${sliderFrequency.value} Hz`;
+  });
+
+  sliderFocus.addEventListener('input', () => {
+    calibGlow = Number(sliderFocus.value);
+    valFocus.textContent = sliderFocus.value;
+  });
+
+  sliderGain.addEventListener('input', () => {
+    calibVolume = Number(sliderGain.value) / 100;
+    valGain.textContent = `${sliderGain.value}%`;
+  });
+
   // Start!
   loadLevel(0);
 })();
