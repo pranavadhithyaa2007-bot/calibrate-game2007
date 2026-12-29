@@ -165,6 +165,7 @@
   const levelDisplay = document.getElementById('level-display');
   const movesDisplay = document.getElementById('moves-display');
   const parDisplay = document.getElementById('par-display');
+  const scoreDisplay = document.getElementById('score-display');
   const levelNameEl = document.getElementById('level-name');
   const levelHintEl = document.getElementById('level-hint');
   const cluesListEl = document.getElementById('clues-list');
@@ -225,6 +226,7 @@
   let crates = [];
   let items = [];
   let moves = 0;
+  let score = 0;
   let history = [];
   let completedLevels = new Set();
   let lastDir = { dx: 0, dy: 1 };
@@ -304,6 +306,7 @@
     levelDisplay.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
     movesDisplay.textContent = moves;
     parDisplay.textContent = lvl.par;
+    if (scoreDisplay) scoreDisplay.textContent = score;
     levelNameEl.textContent = lvl.name;
     levelHintEl.textContent = lvl.hint;
     updateClues();
@@ -438,9 +441,11 @@
       const itemIdx = items.findIndex(it => it.x === nx && it.y === ny);
       if (itemIdx !== -1) {
         items.splice(itemIdx, 1);
+        score += 100;
         sfx.switchOn();
         spawnParticles(nx, ny, '#fbbf24', 10);
         updateClues();
+        updateHUD();
       }
     }
 
@@ -460,20 +465,30 @@
     render();
   }
 
+  function showLevelComplete() {
+    won = true;
+    completedLevels.add(currentLevelIdx);
+    score += 200;
+    updateHUD();
+    sfx.win();
+    bots.forEach(b => spawnParticles(b.x, b.y, '#10b981', 18));
+
+    const lvl = LEVELS[currentLevelIdx];
+    const winTitle = document.getElementById('win-title');
+    if (winTitle) {
+      winTitle.textContent = `Level ${currentLevelIdx + 1} Completed!`;
+    }
+    winStatsEl.textContent = `Score: ${score} • Moves: ${moves} (Par: ${lvl.par})`;
+    btnNext.style.display = currentLevelIdx < LEVELS.length - 1 ? 'inline-block' : 'none';
+    setTimeout(() => {
+      winOverlay.classList.remove('hidden');
+    }, 280);
+  }
+
   function checkWin() {
     const allDocked = bots.every(b => grid[b.y][b.x] === 'D');
     if (allDocked) {
-      won = true;
-      completedLevels.add(currentLevelIdx);
-      sfx.win();
-      bots.forEach(b => spawnParticles(b.x, b.y, '#10b981', 18));
-
-      const lvl = LEVELS[currentLevelIdx];
-      winStatsEl.textContent = `Moves: ${moves} (Par: ${lvl.par})`;
-      btnNext.style.display = currentLevelIdx < LEVELS.length - 1 ? 'inline-block' : 'none';
-      setTimeout(() => {
-        winOverlay.classList.remove('hidden');
-      }, 280);
+      showLevelComplete();
     }
   }
 
@@ -824,6 +839,8 @@
     if (detectorLocked) return;
     if (isCalibrationCorrect()) {
       detectorLocked = true;
+      score += 150;
+      updateHUD();
       btnLockDetector.disabled = true;
       btnLockDetector.textContent = '🔒 Detector Locked';
       calibFeedback.className = 'calib-feedback correct';
@@ -910,9 +927,14 @@
       targetBox.stored++;
       const idx = items.indexOf(draggedItem.item);
       if (idx !== -1) items.splice(idx, 1);
+      score += 100;
       sfx.switchOn();
       spawnParticles(gx, gy, '#10b981', 12);
       updateClues();
+      updateHUD();
+      if (items.length === 0 && !won) {
+        showLevelComplete();
+      }
     } else {
       sfx.bump();
     }
