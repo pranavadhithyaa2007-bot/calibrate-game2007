@@ -429,20 +429,29 @@
         const py = y * tileSize;
         const tile = grid[y][x];
 
-        // Base floor
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#0f172a' : '#131d33';
+        // Base floor: clean futuristic Lost-and-Found bay tiles
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#0d1526' : '#101a2e';
         ctx.fillRect(px, py, tileSize, tileSize);
 
-        // Subtle grid line
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-        ctx.strokeRect(px, py, tileSize, tileSize);
+        // Subtle recessed panel & circuit seam
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)';
+        ctx.strokeRect(px + 2, py + 2, tileSize - 4, tileSize - 4);
 
         if (tile === '#') {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(px + 2, py + 2, tileSize - 4, tileSize - 4);
-          ctx.strokeStyle = '#334155';
+          // Futuristic room wall / storage locker unit
+          ctx.fillStyle = '#182235';
+          ctx.fillRect(px + 1, py + 1, tileSize - 2, tileSize - 2);
+          ctx.strokeStyle = '#2d3f5e';
           ctx.lineWidth = 2;
-          ctx.strokeRect(px + 3, py + 3, tileSize - 6, tileSize - 6);
+          ctx.strokeRect(px + 2, py + 2, tileSize - 4, tileSize - 4);
+
+          // Decorative wall storage locker / shelf detail on outer walls
+          if ((x + y) % 3 === 0) {
+            ctx.fillStyle = '#22314a';
+            ctx.fillRect(px + 7, py + 7, tileSize - 14, tileSize - 14);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(px + 10, py + 10, 6, 3);
+          }
           ctx.lineWidth = 1;
         } else if (tile === 'D') {
           // Found Dock
@@ -504,20 +513,34 @@
       }
     }
 
-    // Crates
+    // Futuristic Storage Boxes (Crates)
     for (const c of crates) {
       const px = c.x * tileSize;
       const py = c.y * tileSize;
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(px + 6, py + 6, tileSize - 12, tileSize - 12);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(px + 6, py + 6, tileSize - 12, tileSize - 12);
+      const pad = 6;
+      const size = tileSize - pad * 2;
+
+      // Box body
+      ctx.fillStyle = '#334155';
       ctx.beginPath();
-      ctx.moveTo(px + 8, py + 8);
-      ctx.lineTo(px + tileSize - 8, py + tileSize - 8);
+      ctx.roundRect(px + pad, py + pad, size, size, 6);
+      ctx.fill();
+
+      // Metallic border & inner recess
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.lineWidth = 1;
+
+      // Storage label stripe
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(px + pad + 4, py + pad + 5, size - 8, 4);
+
+      // Corner latches
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(px + pad + 3, py + pad + size - 6, 5, 3);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(px + tileSize / 2 - 4, py + tileSize / 2 + 2, 8, 3);
     }
 
     // Bots
