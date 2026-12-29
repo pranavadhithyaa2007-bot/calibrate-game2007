@@ -207,6 +207,7 @@
   let lastDir = { dx: 0, dy: 1 };
   let particles = [];
   let won = false;
+  let detectorLocked = false;
 
   const DIRS = {
     up: { dx: 0, dy: -1 },
@@ -237,7 +238,12 @@
     moves = 0;
     history = [];
     won = false;
+    detectorLocked = false;
     particles = [];
+    if (btnLockDetector) {
+      btnLockDetector.disabled = false;
+      btnLockDetector.textContent = '🔒 Lock Detector';
+    }
     lastDir = { dx: 0, dy: 1 };
 
     for (let y = 0; y < rows; y++) {
@@ -764,6 +770,28 @@
   const valFocus = document.getElementById('val-focus');
   const valGain = document.getElementById('val-gain');
   const calibFeedback = document.getElementById('calib-feedback');
+  const btnLockDetector = document.getElementById('btn-lock-detector');
+
+  function isCalibrationCorrect() {
+    const freq = Number(sliderFrequency.value);
+    const focus = Number(sliderFocus.value);
+    const gain = Number(sliderGain.value);
+    return freq >= 20 && freq <= 40 && focus >= 8 && focus <= 20 && gain >= 50;
+  }
+
+  btnLockDetector.addEventListener('click', () => {
+    if (detectorLocked) return;
+    if (isCalibrationCorrect()) {
+      detectorLocked = true;
+      btnLockDetector.disabled = true;
+      btnLockDetector.textContent = '🔒 Detector Locked';
+      calibFeedback.className = 'calib-feedback correct';
+      calibFeedback.textContent = '🔒 Calibration Locked & Confirmed!';
+      sfx.calibrate();
+    } else {
+      sfx.bump();
+    }
+  });
 
   function updateCalibrationFeedback() {
     const freq = Number(sliderFrequency.value);
