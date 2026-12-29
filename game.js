@@ -281,7 +281,7 @@
           bots.push({ x, y, rx: x, ry: y, inverted: true, id: bots.length });
           row.push('.');
         } else if (ch === 'B') {
-          crates.push({ x, y });
+          crates.push({ x, y, stored: 0, capacity: 2 });
           row.push('.');
         } else if (ch === 'o' || ch === 'k' || ch === 'p' || ch === 'a' || ch === 't') {
           const typeMap = { o: 'book', k: 'key', p: 'phone', a: 'bag', t: 'toy' };
@@ -595,11 +595,14 @@
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(px + pad + 4, py + pad + 5, size - 8, 4);
 
-      // Corner latches
+      // Corner latches & Capacity readout
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(px + pad + 3, py + pad + size - 6, 5, 3);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(px + tileSize / 2 - 4, py + tileSize / 2 + 2, 8, 3);
+      ctx.fillStyle = c.stored >= c.capacity ? '#f43f5e' : '#22d3ee';
+      ctx.font = `bold ${Math.max(10, Math.floor(tileSize * 0.22))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${c.stored}/${c.capacity}`, px + tileSize / 2, py + tileSize / 2 + 5);
     }
 
     // Lost & Found Items (Books, Keys, Phones, Bags, Toys)
@@ -903,7 +906,8 @@
     const gy = Math.floor(draggedItem.py / tileSize);
     const targetBox = crates.find(c => c.x === gx && c.y === gy);
 
-    if (targetBox) {
+    if (targetBox && targetBox.stored < targetBox.capacity) {
+      targetBox.stored++;
       const idx = items.indexOf(draggedItem.item);
       if (idx !== -1) items.splice(idx, 1);
       sfx.switchOn();
