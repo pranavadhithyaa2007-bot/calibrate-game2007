@@ -72,8 +72,11 @@
     },
     {
       name: 'Sector 02: Dual Sync',
-      hint: 'Both bots move together! Use walls to align them onto their docks.',
+      hint: 'Both bots move together! Watch out for the moving blocker drone.',
       par: 9,
+      blockers: [
+        { x: 4, y: 1, dx: 0, dy: 1, minY: 1, maxY: 3 }
+      ],
       map: [
         '#########',
         '#N.a...D#',
@@ -249,6 +252,7 @@
   let bots = [];
   let crates = [];
   let items = [];
+  let blockers = [];
   let moves = 0;
   let score = 0;
   let history = [];
@@ -287,6 +291,7 @@
     bots = [];
     crates = [];
     items = [];
+    blockers = (lvl.blockers || []).map(bl => ({ ...bl }));
     moves = 0;
     history = [];
     won = false;
@@ -430,8 +435,11 @@
         continue;
       }
 
-      // Check if another bot is already at (nx, ny)
-      if (bots.some(other => other.id !== bot.id && other.x === nx && other.y === ny)) {
+      // Check if another bot or a moving blocker is at (nx, ny)
+      if (
+        bots.some(other => other.id !== bot.id && other.x === nx && other.y === ny) ||
+        blockers.some(bl => bl.x === nx && bl.y === ny)
+      ) {
         bumped = true;
         continue;
       }
@@ -491,6 +499,28 @@
       if (!gateOpen && isSwitchPressed()) {
         sfx.switchOn();
       }
+
+      // Move patrolling blockers & check collision with bots
+      for (const bl of blockers) {
+        const bnx = bl.x + bl.dx;
+        const bny = bl.y + bl.dy;
+        if (
+          (bl.minY !== undefined && (bny < bl.minY || bny > bl.maxY)) ||
+          isSolid(bnx, bny, gateOpen)
+        ) {
+          bl.dx = -bl.dx;
+          bl.dy = -bl.dy;
+        } else {
+          bl.x = bnx;
+          bl.y = bny;
+        }
+        if (bots.some(b => b.x === bl.x && b.y === bl.y)) {
+          sfx.bump();
+          spawnParticles(bl.x, bl.y, '#f43f5e', 14);
+          levelHintEl.textContent = '⚠ Collision with moving blocker! Press Z to Undo or R to Restart.';
+        }
+      }
+
       updateHUD();
       checkWin();
     } else {
@@ -686,6 +716,25 @@
       ctx.font = `${Math.floor(tileSize * 0.52)}px sans-serif`;
       const iconMap = { book: '📘', key: '🔑', phone: '📱', bag: '🎒', toy: '🧸' };
       ctx.fillText(iconMap[draggedItem.item.type] || '📦', draggedItem.px, draggedItem.py);
+      ctx.restore();
+    }
+
+    // Moving Blockers (Hazard Drones)
+    for (const bl of blockers) {
+      const cx = (bl.x + 0.5) * tileSize;
+      const cy = (bl.y + 0.5) * tileSize;
+      const r = tileSize * 0.32;
+      ctx.save();
+      ctx.fillStyle = '#f59e0b';
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.45, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
