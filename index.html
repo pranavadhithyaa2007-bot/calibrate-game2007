@@ -65,15 +65,29 @@
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="640" height="512"></canvas>
 
-        <!-- Win / Level Complete Overlay -->
+        <!-- Win / Victory Overlay -->
         <div id="win-overlay" class="overlay hidden">
-          <div class="overlay-card">
-            <div class="badge">SECTOR CALIBRATED</div>
+          <div class="overlay-card victory-card">
+            <div class="badge">🏆 SECTOR CALIBRATED</div>
             <h2 id="win-title">All Bots Found!</h2>
             <p id="win-stats" class="overlay-stats">Moves: 0 (Par: 0)</p>
             <div class="overlay-actions">
-              <button id="btn-replay" class="btn">Replay</button>
+              <button id="btn-replay" class="btn">⟳ Restart</button>
+              <button id="btn-win-menu" class="btn">⌂ Main Menu</button>
               <button id="btn-next" class="btn btn-primary">Next Sector →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Failure Overlay -->
+        <div id="fail-overlay" class="overlay hidden">
+          <div class="overlay-card failure-card">
+            <div class="badge badge-danger">⚠ CALIBRATION FAILED</div>
+            <h2 id="fail-title">Mission Failed</h2>
+            <p id="fail-reason" class="overlay-stats">System malfunction detected.</p>
+            <div class="overlay-actions">
+              <button id="btn-fail-restart" class="btn btn-primary">⟳ Restart</button>
+              <button id="btn-fail-menu" class="btn">⌂ Main Menu</button>
             </div>
           </div>
         </div>

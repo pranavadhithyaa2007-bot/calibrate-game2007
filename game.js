@@ -225,6 +225,8 @@
 
   const winOverlay = document.getElementById('win-overlay');
   const winStatsEl = document.getElementById('win-stats');
+  const failOverlay = document.getElementById('fail-overlay');
+  const failReasonEl = document.getElementById('fail-reason');
   const levelsOverlay = document.getElementById('levels-overlay');
   const levelsGrid = document.getElementById('levels-grid');
 
@@ -235,7 +237,10 @@
   const btnCloseLevels = document.getElementById('btn-close-levels');
   const btnSound = document.getElementById('btn-sound');
   const btnReplay = document.getElementById('btn-replay');
+  const btnWinMenu = document.getElementById('btn-win-menu');
   const btnNext = document.getElementById('btn-next');
+  const btnFailRestart = document.getElementById('btn-fail-restart');
+  const btnFailMenu = document.getElementById('btn-fail-menu');
 
   const mainMenuOverlay = document.getElementById('main-menu-overlay');
   const instructionsOverlay = document.getElementById('instructions-overlay');
@@ -335,6 +340,7 @@
     }
 
     winOverlay.classList.add('hidden');
+    if (failOverlay) failOverlay.classList.add('hidden');
     totalItemsInLevel = items.length;
     updateHUD();
     render();
@@ -507,9 +513,7 @@
       if (energyLeft !== Infinity) {
         energyLeft--;
         if (energyLeft <= 0 && !won) {
-          sfx.bump();
-          levelHintEl.textContent = '⚡ Out of Energy! Press R or Restart to try again.';
-          won = true;
+          showFailure('Out of Energy! Manage your moves more carefully.');
         }
       }
       sfx.move();
@@ -532,9 +536,8 @@
           bl.y = bny;
         }
         if (bots.some(b => b.x === bl.x && b.y === bl.y)) {
-          sfx.bump();
           spawnParticles(bl.x, bl.y, '#f43f5e', 14);
-          levelHintEl.textContent = '⚠ Collision with moving blocker! Press Z to Undo or R to Restart.';
+          showFailure('Collision with a moving hazard drone!');
         }
       }
 
@@ -546,6 +549,13 @@
     }
 
     render();
+  }
+
+  function showFailure(reason) {
+    won = true;
+    sfx.bump();
+    if (failReasonEl) failReasonEl.textContent = reason;
+    if (failOverlay) failOverlay.classList.remove('hidden');
   }
 
   function showLevelComplete() {
@@ -910,6 +920,15 @@
   btnLevels.addEventListener('click', openLevels);
   btnCloseLevels.addEventListener('click', () => levelsOverlay.classList.add('hidden'));
   btnReplay.addEventListener('click', () => loadLevel(currentLevelIdx));
+  btnWinMenu.addEventListener('click', () => {
+    winOverlay.classList.add('hidden');
+    mainMenuOverlay.classList.remove('hidden');
+  });
+  btnFailRestart.addEventListener('click', () => loadLevel(currentLevelIdx));
+  btnFailMenu.addEventListener('click', () => {
+    failOverlay.classList.add('hidden');
+    mainMenuOverlay.classList.remove('hidden');
+  });
   btnNext.addEventListener('click', () => {
     if (currentLevelIdx < LEVELS.length - 1) {
       loadLevel(currentLevelIdx + 1);
@@ -954,8 +973,7 @@
         if (calibAttemptsLeft <= 0) {
           btnLockDetector.disabled = true;
           btnLockDetector.textContent = '✕ No Attempts Left';
-          calibFeedback.className = 'calib-feedback incorrect';
-          calibFeedback.textContent = '✕ Out of calibration attempts! Restart sector.';
+          showFailure('Out of calibration attempts!');
         } else {
           calibFeedback.className = 'calib-feedback incorrect';
           calibFeedback.textContent = `✕ Calibration Incorrect — ${calibAttemptsLeft} attempt(s) left`;

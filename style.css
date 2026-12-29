@@ -531,3 +531,19 @@ canvas {
 .clue-item strong {
   color: var(--cyan);
 }
+
+.victory-card {
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 0 36px rgba(16, 185, 129, 0.22);
+}
+
+.failure-card {
+  border-color: rgba(244, 63, 94, 0.55);
+  box-shadow: 0 0 36px rgba(244, 63, 94, 0.22);
+}
+
+.badge-danger {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.45);
+}
