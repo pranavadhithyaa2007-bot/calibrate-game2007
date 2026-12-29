@@ -60,14 +60,14 @@
   const LEVELS = [
     {
       name: 'Sector 01: First Signal',
-      hint: 'Guide the lost bot to the green Found Dock using WASD or Arrow keys.',
-      par: 6,
+      hint: 'Welcome! Guide the cyan bot to the green dock, or drag the blue book into the storage box.',
+      par: 4,
       map: [
-        '########',
-        '#.o..p.#',
-        '#.N..D.#',
-        '#..k...#',
-        '########'
+        '#######',
+        '#..o..#',
+        '#.N.D.#',
+        '#..B..#',
+        '#######'
       ]
     },
     {
